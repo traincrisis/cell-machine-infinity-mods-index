@@ -1,0 +1,72 @@
+name: Update Cell Machine Infinity Mods Index
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-index:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout registry repo
+        uses: actions/checkout@v4
+
+      - name: Fetch repos with cell-machine-infinity topic
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'EOF'
+          import json
+          import os
+          import urllib.parse
+          import urllib.request
+
+          query = urllib.parse.quote("topic:cell-machine-infinity fork:true archived:false")
+          url = f"https://api.github.com/search/repositories?q={query}&sort=updated&per_page=100"
+
+          req = urllib.request.Request(
+              url,
+              headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+                  "User-Agent": "cell-machine-infinity-mod-indexer",
+              },
+          )
+
+          with urllib.request.urlopen(req, timeout=20) as resp:
+              data = json.loads(resp.read().decode("utf-8"))
+
+          mods = []
+          for repo in data.get("items", []):
+              branch = repo.get("default_branch", "main")
+              full_name = repo["full_name"]
+              mods.append({
+                  "id": full_name,
+                  "name": repo["name"],
+                  "author": repo["owner"]["login"],
+                  "description": repo.get("description") or "",
+                  "url": repo["html_url"],
+                  "branch": branch,
+                  "raw_base": f"https://raw.githubusercontent.com/{full_name}/{branch}",
+                  "updated_at": repo.get("updated_at"),
+                  "stars": repo.get("stargazers_count", 0),
+              })
+
+          os.makedirs("data", exist_ok=True)
+          with open("data/mods_index.json", "w", encoding="utf-8") as f:
+              json.dump({"mods": mods}, f, indent=2)
+          EOF
+
+      - name: Commit and push updated index
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/mods_index.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: update cell-machine-infinity mods index"
+            git push
+          fi
