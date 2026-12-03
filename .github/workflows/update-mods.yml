@@ -42,14 +42,18 @@ jobs:
 
           mods = []
           for repo in data.get("items", []):
-              branch = repo.get("default_branch", "main")
-              full_name = repo["full_name"]
+              branch = repo.get("default_branch") or "main"
+              full_name = repo.get("full_name")
+              owner = (repo.get("owner") or {}).get("login")
+              if not full_name or not owner:
+                  continue
+
               mods.append({
                   "id": full_name,
-                  "name": repo["name"],
-                  "author": repo["owner"]["login"],
+                  "name": repo.get("name") or full_name.split("/")[-1],
+                  "author": owner,
                   "description": repo.get("description") or "",
-                  "url": repo["html_url"],
+                  "url": repo.get("html_url") or f"https://github.com/{full_name}",
                   "branch": branch,
                   "raw_base": f"https://raw.githubusercontent.com/{full_name}/{branch}",
                   "updated_at": repo.get("updated_at"),
@@ -68,5 +72,6 @@ jobs:
           git add data/mods_index.json
           if ! git diff --staged --quiet; then
             git commit -m "chore: update cell-machine-infinity mods index"
+            git pull --rebase origin main
             git push
           fi
