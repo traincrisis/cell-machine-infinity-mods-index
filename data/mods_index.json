@@ -1,3 +1,15 @@
 {
-  "mods": []
+  "mods": [
+    {
+      "id": "traincrisis/cmi-empty-mod",
+      "name": "cmi-empty-mod",
+      "author": "traincrisis",
+      "description": "test mod for CMI mod browser",
+      "url": "https://github.com/traincrisis/cmi-empty-mod",
+      "branch": "main",
+      "raw_base": "https://raw.githubusercontent.com/traincrisis/cmi-empty-mod/main",
+      "updated_at": "2026-12-03T14:28:07Z",
+      "stars": 0
+    }
+  ]
 }
