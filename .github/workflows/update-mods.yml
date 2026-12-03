@@ -69,18 +69,28 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/mods_index.json
-          if ! git diff --staged --quiet; then
+
+          cp data/mods_index.json /tmp/mods_index.json
+
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git checkout -B main origin/main
+            mkdir -p data
+            cp /tmp/mods_index.json data/mods_index.json
+            git add data/mods_index.json
+
+            if git diff --staged --quiet; then
+              echo "No changes to data/mods_index.json"
+              break
+            fi
+
             git commit -m "chore: update cell-machine-infinity mods index"
-            for attempt in 1 2 3; do
-              git fetch origin main
-              if git rebase origin/main && git push origin HEAD:main; then
-                break
-              fi
-              git rebase --abort || true
-              if [ "$attempt" -eq 3 ]; then
-                exit 1
-              fi
-              sleep 2
-            done
-          fi
+            if git push origin main; then
+              break
+            fi
+
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            sleep 2
+          done
